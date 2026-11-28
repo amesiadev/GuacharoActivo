@@ -45,20 +45,49 @@ input[type="number"]{width:80px}
 .error{color:var(--red);text-align:center;margin-top:10px;font-weight:bold}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:white;padding:12px 24px;border-radius:30px;font-weight:bold;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 .toast.show{opacity:1}
-/* ===== NUEVO: pestañas y tabla de transiciones ===== */
+/* ===== TABS ===== */
 .tabs{display:flex;gap:10px;max-width:1100px;margin:0 auto 20px;flex-wrap:wrap}
 .tab-btn{flex:1;min-width:140px;padding:12px 20px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:8px;cursor:pointer;font-weight:bold;font-size:15px;transition:all .2s}
 .tab-btn:hover{border-color:var(--accent)}
 .tab-btn.active{background:var(--accent);color:#0d1117;border-color:var(--accent)}
 .tab-content{display:none}
 .tab-content.active{display:block}
-.trans-table{width:100%;border-collapse:collapse;margin-top:15px;font-size:.9rem}
-.trans-table th,.trans-table td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}
-.trans-table th{color:var(--accent);font-size:.8rem;text-transform:uppercase}
-.trans-table tr.match td{background:rgba(63,185,80,.1)}
-.trans-table tr.match td:first-child{border-left:3px solid var(--green)}
-.trans-dates{font-size:.75rem;color:#8b949e;max-width:280px}
-.trans-resumen{background:rgba(88,166,255,.08);border:1px solid var(--accent);border-radius:8px;padding:12px;margin-top:15px;font-size:.9rem}
+/* ===== TRANSICIONES: estilos mejorados ===== */
+.trans-header{text-align:center;margin-bottom:20px}
+.trans-header .trans-animal{font-size:2.4rem;font-weight:bold;line-height:1.1}
+.trans-header .trans-animal small{font-size:1rem;color:#8b949e;font-weight:normal;display:block;margin-top:4px}
+.trans-header.tipo-lotto .trans-animal{color:var(--accent)}
+.trans-header.tipo-granjita .trans-animal{color:var(--green)}
+.trans-header.tipo-guacharo .trans-animal{color:var(--purple)}
+.trans-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:15px}
+.trans-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center}
+.trans-card .num{font-size:1.6rem;font-weight:bold;color:var(--accent)}
+.trans-card .lbl{font-size:.75rem;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+.trans-card.match{border-color:var(--green);background:rgba(63,185,80,.1)}
+.trans-card.match .num{color:var(--green)}
+.trans-table{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:15px;font-size:.9rem}
+.trans-table thead th{color:#8b949e;font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;padding:6px 10px;text-align:left;font-weight:600}
+.trans-table tbody tr{background:var(--panel);transition:transform .15s,box-shadow .15s}
+.trans-table tbody tr:hover{transform:translateX(2px);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.trans-table tbody td{padding:12px 10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle}
+.trans-table tbody td:first-child{border-left:1px solid var(--border);border-radius:8px 0 0 8px;text-align:center;font-weight:bold;color:#8b949e;width:44px}
+.trans-table tbody td:last-child{border-right:1px solid var(--border);border-radius:0 8px 8px 0}
+.trans-table tbody tr.match{background:linear-gradient(90deg,rgba(63,185,80,.18),rgba(63,185,80,.05))}
+.trans-table tbody tr.match td{border-color:rgba(63,185,80,.4)}
+.trans-table tbody tr.match td:first-child{color:var(--green);border-left:3px solid var(--green)}
+.trans-table tbody tr.top1 td:first-child{color:var(--gold);font-size:1.1rem}
+.trans-table tbody tr.top2 td:first-child{color:#c0c0c0;font-size:1.05rem}
+.trans-table tbody tr.top3 td:first-child{color:#cd7f32;font-size:1.05rem}
+.trans-animal-cell{font-weight:bold;font-size:1rem}
+.trans-animal-cell small{display:block;color:#8b949e;font-weight:normal;font-size:.75rem;margin-top:2px}
+.trans-badge{display:inline-block;margin-left:6px;font-size:.65rem;padding:2px 6px;border-radius:10px;background:var(--green);color:#0d1117;font-weight:bold;vertical-align:middle}
+.trans-count{font-weight:bold;color:var(--text);font-size:1rem}
+.trans-pct-wrap{min-width:110px}
+.trans-pct-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:4px}
+.trans-pct-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:3px}
+.trans-pct-text{font-size:.8rem;color:#8b949e}
+.trans-dates{display:flex;flex-wrap:wrap;gap:4px;max-width:320px}
+.trans-date-chip{font-size:.7rem;background:rgba(88,166,255,.12);border:1px solid rgba(88,166,255,.3);color:var(--accent);padding:3px 7px;border-radius:10px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -66,7 +95,6 @@ input[type="number"]{width:80px}
 <button class="tab-btn active" data-tab="analizador">📊 Analizador</button>
 <button class="tab-btn" data-tab="transiciones">🔀 Transiciones</button>
 </div>
-
 <div id="tabAnalizador" class="tab-content active">
 <div class="container">
 <h1>🐎 Auditor Lotto & Granjita & Guácharo</h1>
@@ -186,9 +214,9 @@ Calcula qué animalito sale <b>justo después</b> de otro, dentro del mismo día
 </div>
 <div id="transResults" class="hidden">
 <div class="panel">
-<h3 style="text-align:center;color:var(--accent);margin-top:0" id="transTitulo"></h3>
-<div class="trans-resumen" id="transResumen"></div>
-<div style="overflow-x:auto">
+<div id="transHeader" class="trans-header"></div>
+<div id="transCards" class="trans-cards"></div>
+<div style="overflow-x:auto;margin-top:10px">
 <table class="trans-table" id="transTable">
 <thead>
 <tr>
@@ -292,10 +320,8 @@ function calcularTransiciones(data, animalA) {
         if (!porFecha[row.fecha]) porFecha[row.fecha] = [];
         porFecha[row.fecha].push(row);
     });
-
     const trans = {};
     let totalTransA = 0;
-
     Object.keys(porFecha).forEach(fecha => {
         const filas = porFecha[fecha].sort((x, y) => horaAMinutosJS(x.hora) - horaAMinutosJS(y.hora));
         for (let i = 0; i < filas.length - 1; i++) {
@@ -308,7 +334,6 @@ function calcularTransiciones(data, animalA) {
             }
         }
     });
-
     return { trans, totalTransA };
 }
 
@@ -343,42 +368,83 @@ document.getElementById('transCalcularBtn').addEventListener('click', () => {
         ocurrencias: trans[B].ocurrencias
     })).sort((a, b) => b.count - a.count);
 
-    document.getElementById('transTitulo').innerText = `${dict[animalA]} (${animalA}) → ¿qué sale después?`;
+    // Header
+    const header = document.getElementById('transHeader');
+    header.className = 'trans-header tipo-' + tipo;
+    header.innerHTML = `
+        <div class="trans-animal">${dict[animalA]} <small>${animalA}</small></div>
+        <div style="color:#8b949e;font-size:.9rem;margin-top:6px">¿Qué animalito sale después?</div>
+    `;
 
+    // Tarjetas resumen
     const top4 = (tipo === 'lotto') ? currentTopLotto : (tipo === 'granjita') ? currentTopGranjita : currentTopGuacharo;
     const matchesTop4 = filas.filter(f => top4.includes(f.B));
+    const pctMatch = totalTransA ? ((matchesTop4.reduce((s,f)=>s+f.count,0) / totalTransA) * 100).toFixed(1) : '0.0';
 
-    let resumen = `Total de transiciones desde ${dict[animalA]} (${animalA}): <b>${totalTransA}</b>. `;
-    resumen += `Animalitos distintos que le siguieron: <b>${filas.length}</b>. `;
-    if (top4.length) {
-        resumen += `<br>🎯 De esos, <b>${matchesTop4.length}</b> están en el Top 4 actual `;
-        resumen += matchesTop4.length
-            ? `(${matchesTop4.map(f => dict[f.B] + ' ' + f.B).join(', ')}).`
-            : `(ninguno coincide).`;
-    } else {
-        resumen += `<br><span style="color:#8b949e">Analiza primero una fecha espejo en la pestaña Analizador para cruzar con el Top 4.</span>`;
+    const cards = document.getElementById('transCards');
+    cards.innerHTML = `
+        <div class="trans-card">
+            <div class="num">${totalTransA}</div>
+            <div class="lbl">Transiciones desde ${animalA}</div>
+        </div>
+        <div class="trans-card">
+            <div class="num">${filas.length}</div>
+            <div class="lbl">Animalitos distintos</div>
+        </div>
+        <div class="trans-card ${matchesTop4.length ? 'match' : ''}">
+            <div class="num">${matchesTop4.length}</div>
+            <div class="lbl">Coinciden con Top 4</div>
+        </div>
+        <div class="trans-card ${matchesTop4.length ? 'match' : ''}">
+            <div class="num">${pctMatch}%</div>
+            <div class="lbl">Peso del Top 4</div>
+        </div>
+    `;
+
+    if (!top4.length) {
+        cards.innerHTML += `<div class="trans-card" style="grid-column:1/-1;border-style:dashed">
+            <div class="lbl">⚠️ Analiza una fecha espejo en la pestaña Analizador para cruzar con el Top 4</div>
+        </div>`;
     }
-    document.getElementById('transResumen').innerHTML = resumen;
 
+    // Tabla
     const tbody = document.getElementById('transTbody');
     tbody.innerHTML = '';
+    const maxCount = filas[0]?.count || 1;
+
     filas.forEach((f, idx) => {
         const tr = document.createElement('tr');
-        if (top4.includes(f.B)) tr.className = 'match';
+        const esMatch = top4.includes(f.B);
+        if (esMatch) tr.className += ' match';
+        if (idx === 0) tr.className += ' top1';
+        else if (idx === 1) tr.className += ' top2';
+        else if (idx === 2) tr.className += ' top3';
+
         const porDia = {};
         f.ocurrencias.forEach(o => {
             if (!porDia[o.fecha]) porDia[o.fecha] = [];
             porDia[o.fecha].push(`${o.horaA}→${o.horaB}`);
         });
-        const diasTexto = Object.keys(porDia).sort().map(d =>
-            `${d} (${porDia[d].join(', ')})`
-        ).join(' · ');
+        const chipsDias = Object.keys(porDia).sort().map(d => {
+            const horas = porDia[d].join(', ');
+            return `<span class="trans-date-chip" title="${horas}">${d}</span>`;
+        }).join('');
+
+        const barWidth = Math.max(4, (f.count / maxCount) * 100);
+        const medalla = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
+
         tr.innerHTML = `
-            <td>${idx + 1}</td>
-            <td><b>${dict[f.B]}</b> (${f.B})</td>
-            <td>${f.count}</td>
-            <td>${f.pct}%</td>
-            <td class="trans-dates">${diasTexto}</td>
+            <td>${medalla}</td>
+            <td class="trans-animal-cell">
+                ${dict[f.B]}${esMatch ? '<span class="trans-badge">🎯 Top 4</span>' : ''}
+                <small>${f.B}</small>
+            </td>
+            <td><span class="trans-count">${f.count}</span></td>
+            <td class="trans-pct-wrap">
+                <div class="trans-pct-text">${f.pct}%</div>
+                <div class="trans-pct-bar"><div class="trans-pct-fill" style="width:${barWidth}%"></div></div>
+            </td>
+            <td><div class="trans-dates">${chipsDias}</div></td>
         `;
         tbody.appendChild(tr);
     });
@@ -392,13 +458,11 @@ document.getElementById('transWaBtn').addEventListener('click', () => {
     const filas = Object.keys(trans).map(B => ({
         B, count: trans[B].count
     })).sort((a, b) => b.count - a.count).slice(0, 5);
-
     let mensaje = `🔀 Transiciones desde ${dict[animalA]} (${animalA}):\n\n`;
     filas.forEach((f, i) => {
         const pct = (f.count / totalTransA * 100).toFixed(1);
         mensaje += `${i + 1}. ${dict[f.B]} (${f.B}) — ${f.count} veces (${pct}%)\n`;
     });
-
     navigator.clipboard.writeText(mensaje.trim()).then(() => {
         const toast = document.getElementById('toast');
         toast.classList.add('show');
@@ -407,7 +471,6 @@ document.getElementById('transWaBtn').addEventListener('click', () => {
         alert("Error al copiar. Texto:\n\n" + mensaje);
     });
 });
-
 poblarTransAnimales();
 </script>
 </body>
