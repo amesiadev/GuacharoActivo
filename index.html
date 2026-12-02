@@ -94,6 +94,7 @@ input[type="number"]{width:80px}
 <div class="tabs">
 <button class="tab-btn active" data-tab="analizador">📊 Analizador</button>
 <button class="tab-btn" data-tab="transiciones">🔀 Transiciones</button>
+ <button class="tab-btn" data-tab="tripletas">🎲 Tripletas</button>   
 </div>
 <div id="tabAnalizador" class="tab-content active">
 <div class="container">
@@ -231,6 +232,38 @@ Calcula qué animalito sale <b>justo después</b> de otro, dentro del mismo día
 </table>
 </div>
 <button class="btn btn-whatsapp" id="transWaBtn" style="margin-top:15px">📱 Copiar Top 5 para WhatsApp</button>
+</div>
+</div>
+</div>
+</div>
+<div id="tabTripletas" class="tab-content">
+<div class="container">
+<h1>🎲 Tripletas por Top 4</h1>
+<div class="panel">
+<p style="text-align:center;color:#8b949e;font-size:.9rem;margin-top:0">
+Genera todas las combinaciones de 3 animalitos a partir del Top 4 de una lotería.
+</p>
+<div class="settings-group" style="margin-top:0">
+<div class="setting-item">
+<label>Lotería</label>
+<select id="tripLoteria">
+<option value="lotto">Lotto Activo</option>
+<option value="granjita">La Granjita</option>
+<option value="guacharo">Guácharo Activo</option>
+</select>
+</div>
+<div class="setting-item">
+<label>&nbsp;</label>
+<button class="btn" id="tripGenerarBtn" style="margin-top:0;width:auto;padding:8px 20px">Generar tripletas</button>
+</div>
+</div>
+<p id="tripError" class="error hidden"></p>
+</div>
+<div id="tripResults" class="hidden">
+<div class="panel">
+<h3 style="text-align:center;color:var(--accent);margin-top:0" id="tripTitulo"></h3>
+<div id="tripCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:15px"></div>
+<button class="btn btn-whatsapp" id="tripWaBtn" style="margin-top:15px">📱 Copiar todas para WhatsApp</button>
 </div>
 </div>
 </div>
@@ -462,6 +495,93 @@ document.getElementById('transWaBtn').addEventListener('click', () => {
     filas.forEach((f, i) => {
         const pct = (f.count / totalTransA * 100).toFixed(1);
         mensaje += `${i + 1}. ${dict[f.B]} (${f.B}) — ${f.count} veces (${pct}%)\n`;
+    });
+    navigator.clipboard.writeText(mensaje.trim()).then(() => {
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }).catch(() => {
+        alert("Error al copiar. Texto:\n\n" + mensaje);
+    });
+});
+// ===================== TRIPLETAS =====================
+function combinaciones3(arr) {
+    const res = [];
+    for (let i = 0; i < arr.length; i++)
+        for (let j = i + 1; j < arr.length; j++)
+            for (let k = j + 1; k < arr.length; k++)
+                res.push([arr[i], arr[j], arr[k]]);
+    return res;
+}
+
+document.getElementById('tripGenerarBtn').addEventListener('click', () => {
+    const tipo = document.getElementById('tripLoteria').value;
+    const err = document.getElementById('tripError');
+    const dict = getDictPorLoteria(tipo);
+    const top4 = (tipo === 'lotto') ? currentTopLotto : (tipo === 'granjita') ? currentTopGranjita : currentTopGuacharo;
+
+    if (!top4.length) {
+        err.innerText = `No hay Top 4 para ${tipo}. Analiza primero una fecha espejo en la pestaña Analizador.`;
+        err.classList.remove('hidden');
+        document.getElementById('tripResults').classList.add('hidden');
+        return;
+    }
+    err.classList.add('hidden');
+
+    const combos = combinaciones3(top4);
+    const titulo = {
+        lotto: 'Lotto Activo',
+        granjita: 'La Granjita',
+        guacharo: 'Guácharo Activo'
+    }[tipo];
+    document.getElementById('tripTitulo').innerText = `Tripletas posibles — ${titulo}`;
+
+    const cont = document.getElementById('tripCards');
+    cont.innerHTML = '';
+    combos.forEach((combo, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.textAlign = 'left';
+        card.style.padding = '14px';
+        card.innerHTML = `
+            <div style="font-size:.75rem;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Tripleta ${idx + 1}</div>
+            ${combo.map(n => `
+                <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--border)">
+                    <span>${dict[n] || '?'}</span>
+                    <b style="color:var(--accent)">${n}</b>
+                </div>
+            `).join('')}
+            <button class="btn" style="margin-top:10px;padding:6px;font-size:13px" data-copy="${idx}">📋 Copiar</button>
+        `;
+        cont.appendChild(card);
+    });
+
+    // Botones copiar individuales
+    cont.querySelectorAll('button[data-copy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.copy);
+            const combo = combos[idx];
+            const texto = combo.map(n => `${dict[n]} (${n})`).join(' + ');
+            navigator.clipboard.writeText(texto).then(() => {
+                const toast = document.getElementById('toast');
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            });
+        });
+    });
+
+    // Guardar para WhatsApp
+    window._tripActual = { tipo, combos, dict, titulo };
+
+    document.getElementById('tripResults').classList.remove('hidden');
+});
+
+document.getElementById('tripWaBtn').addEventListener('click', () => {
+    const t = window._tripActual;
+    if (!t) return;
+    let mensaje = `🎲 Tripletas ${t.titulo}:\n\n`;
+    t.combos.forEach((combo, i) => {
+        mensaje += `${i + 1}. ` + combo.map(n => `${t.dict[n]} (${n})`).join(' + ') + '\n';
     });
     navigator.clipboard.writeText(mensaje.trim()).then(() => {
         const toast = document.getElementById('toast');
