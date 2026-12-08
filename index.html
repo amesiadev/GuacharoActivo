@@ -313,6 +313,29 @@ Detecta animalitos que salieron <b>más de una vez en el mismo día</b> y muestr
 </div>
 <button class="btn btn-whatsapp" id="repWaBtn" style="margin-top:15px">📱 Copiar últimas 10 para WhatsApp</button>
 </div>
+<div class="panel" style="margin-top:20px">
+<h3 style="text-align:center;color:var(--gold);margin-top:0">🔮 Patrones recurrentes (repetición → siguiente)</h3>
+<p style="text-align:center;color:#8b949e;font-size:.85rem;margin-top:0">
+Cuando un animalito se repite en el día, ¿qué animalito le sigue? Si el mismo par se repite en varios días, es un patrón fuerte.
+</p>
+<div id="patronesCards" class="trans-cards"></div>
+<div style="overflow-x:auto;margin-top:15px">
+<table class="trans-table" id="patronesTable">
+<thead>
+<tr>
+<th>#</th>
+<th>Repetición</th>
+<th>Siguiente</th>
+<th>Días</th>
+<th>Fuerza</th>
+<th>Fechas exactas</th>
+</tr>
+</thead>
+<tbody id="patronesTbody"></tbody>
+</table>
+</div>
+<button class="btn btn-whatsapp" id="patronesWaBtn" style="margin-top:15px;background:#d29922">📱 Copiar patrones fuertes para WhatsApp</button>
+</div>
 </div>
 </div>
 </div>
@@ -758,6 +781,88 @@ document.getElementById('repCalcularBtn').addEventListener('click', () => {
     }
 
     document.getElementById('repResults').classList.remove('hidden');
+ // ===================== PATRONES RECURRENTES =====================
+// Agrupar repeticiones por par (repetido -> siguiente)
+const patrones = {};
+repeticiones.forEach(r => {
+    if (r.siguiente === null) return; // sin siguiente, no cuenta
+    const clave = `${r.numero}->${r.siguiente}`;
+    if (!patrones[clave]) {
+        patrones[clave] = {
+            repetido: r.numero,
+            siguiente: r.siguiente,
+            fechas: [],
+            veces: 0
+        };
+    }
+    patrones[clave].veces++;
+    patrones[clave].fechas.push(r.fecha);
+});
+
+// Calcular total de repeticiones por animalito (para el % de fuerza)
+const totalRepPorAnimal = {};
+repeticiones.forEach(r => {
+    totalRepPorAnimal[r.numero] = (totalRepPorAnimal[r.numero] || 0) + 1;
+});
+
+// Convertir a array y calcular fuerza
+const patronesArr = Object.values(patrones).map(p => ({
+    ...p,
+    fuerza: ((p.veces / totalRepPorAnimal[p.repetido]) * 100).toFixed(1),
+    fechasOrdenadas: p.fechas.sort().reverse()
+})).sort((a, b) => {
+    if (b.veces !== a.veces) return b.veces - a.veces;
+    return Number(b.fuerza) - Number(a.fuerza);
+});
+
+// Tarjetas resumen de patrones
+const patronesFuertes = patronesArr.filter(p => p.veces >= 3);
+const cardsPat = document.getElementById('patronesCards');
+cardsPat.innerHTML = `
+    <div class="trans-card">
+        <div class="num">${patronesArr.length}</div>
+        <div class="lbl">Patrones distintos detectados</div>
+    </div>
+    <div class="trans-card match">
+        <div class="num">${patronesFuertes.length}</div>
+        <div class="lbl">Patrones fuertes (3+ días)</div>
+    </div>
+    <div class="trans-card ${patronesArr[0] && patronesArr[0].fuerza >= 50 ? 'match' : ''}">
+        <div class="num">${patronesArr[0] ? patronesArr[0].veces : 0}</div>
+        <div class="lbl">Máx. repeticiones de un patrón</div>
+    </div>
+`;
+
+// Tabla de patrones
+const tbodyPat = document.getElementById('patronesTbody');
+tbodyPat.innerHTML = '';
+if (!patronesArr.length) {
+    tbodyPat.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#8b949e;padding:20px">No hay patrones recurrentes (repeticiones sin siguiente animal).</td></tr>`;
+} else {
+    patronesArr.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        if (p.veces >= 3) tr.className = 'match';
+        const chipsFechas = p.fechasOrdenadas.map(f =>
+            `<span class="trans-date-chip">${f}</span>`
+        ).join('');
+        const medalla = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
+        tr.innerHTML = `
+            <td>${medalla}</td>
+            <td class="trans-animal-cell">${dict[p.repetido] || '?'}<small>${p.repetido}</small></td>
+            <td class="trans-animal-cell">${dict[p.siguiente] || '?'}<small>${p.siguiente}</small></td>
+            <td><span class="trans-count">${p.veces}</span></td>
+            <td class="trans-pct-wrap">
+                <div class="trans-pct-text">${p.fuerza}%</div>
+                <div class="trans-pct-bar"><div class="trans-pct-fill" style="width:${Math.min(100, p.fuerza)}%"></div></div>
+            </td>
+            <td><div class="trans-dates">${chipsFechas}</div></td>
+        `;
+        tbodyPat.appendChild(tr);
+    });
+}
+
+// Guardar para WhatsApp
+window._patronesActual = { patronesArr, dict };
 });
 
 document.getElementById('repWaBtn').addEventListener('click', () => {
@@ -768,6 +873,28 @@ document.getElementById('repWaBtn').addEventListener('click', () => {
     ultimas.forEach((r, i) => {
         const sig = r.siguiente ? `${dict[r.siguiente]} (${r.siguiente})` : '—';
         mensaje += `${i + 1}. ${r.fecha} — ${dict[r.numero]} (${r.numero}) x${r.veces} → siguiente: ${sig}\n`;
+    });
+    document.getElementById('patronesWaBtn').addEventListener('click', () => {
+    const t = window._patronesActual;
+    if (!t || !t.patronesArr.length) return;
+    const { patronesArr, dict } = t;
+    const fuertes = patronesArr.filter(p => p.veces >= 2).slice(0, 15);
+    if (!fuertes.length) {
+        alert("No hay patrones con 2+ repeticiones para copiar.");
+        return;
+    }
+    let mensaje = `🔮 Patrones recurrentes (repetición → siguiente):\n\n`;
+    fuertes.forEach((p, i) => {
+        mensaje += `${i + 1}. ${dict[p.repetido]} (${p.repetido}) x${p.veces} → ${dict[p.siguiente]} (${p.siguiente}) [${p.fuerza}%]\n`;
+        mensaje += `   Fechas: ${p.fechasOrdenadas.slice(0, 5).join(', ')}${p.fechasOrdenadas.length > 5 ? '...' : ''}\n`;
+    });
+    navigator.clipboard.writeText(mensaje.trim()).then(() => {
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }).catch(() => {
+        alert("Error al copiar. Texto:\n\n" + mensaje);
+    });
     });
     navigator.clipboard.writeText(mensaje.trim()).then(() => {
         const toast = document.getElementById('toast');
