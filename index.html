@@ -94,7 +94,8 @@ input[type="number"]{width:80px}
 <div class="tabs">
 <button class="tab-btn active" data-tab="analizador">📊 Analizador</button>
 <button class="tab-btn" data-tab="transiciones">🔀 Transiciones</button>
- <button class="tab-btn" data-tab="tripletas">🎲 Tripletas</button>   
+ <button class="tab-btn" data-tab="tripletas">🎲 Tripletas</button>
+ <button class="tab-btn" data-tab="repeticiones">🔁 Repeticiones</button>
 </div>
 <div id="tabAnalizador" class="tab-content active">
 <div class="container">
@@ -264,6 +265,53 @@ Genera todas las combinaciones de 3 animalitos a partir del Top 4 de una loterí
 <h3 style="text-align:center;color:var(--accent);margin-top:0" id="tripTitulo"></h3>
 <div id="tripCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:15px"></div>
 <button class="btn btn-whatsapp" id="tripWaBtn" style="margin-top:15px">📱 Copiar todas para WhatsApp</button>
+</div>
+</div>
+</div>
+</div>
+<div id="tabRepeticiones" class="tab-content">
+<div class="container">
+<h1>🔁 Repeticiones por Día</h1>
+<div class="panel">
+<p style="text-align:center;color:#8b949e;font-size:.9rem;margin-top:0">
+Detecta animalitos que salieron <b>más de una vez en el mismo día</b> y muestra qué animalito salió después de la repetición.
+</p>
+<div class="settings-group" style="margin-top:0">
+<div class="setting-item">
+<label>Lotería</label>
+<select id="repLoteria">
+<option value="lotto">Lotto Activo</option>
+<option value="granjita">La Granjita</option>
+<option value="guacharo">Guácharo Activo</option>
+</select>
+</div>
+<div class="setting-item">
+<label>&nbsp;</label>
+<button class="btn" id="repCalcularBtn" style="margin-top:0;width:auto;padding:8px 20px">Calcular repeticiones</button>
+</div>
+</div>
+<p id="repError" class="error hidden"></p>
+</div>
+<div id="repResults" class="hidden">
+<div class="panel">
+<div id="repHeader" class="trans-header"></div>
+<div id="repCards" class="trans-cards"></div>
+<div style="overflow-x:auto;margin-top:15px">
+<table class="trans-table" id="repTable">
+<thead>
+<tr>
+<th>#</th>
+<th>Fecha</th>
+<th>Animalito repetido</th>
+<th>Veces</th>
+<th>Siguiente</th>
+<th>Hora repetición</th>
+</tr>
+</thead>
+<tbody id="repTbody"></tbody>
+</table>
+</div>
+<button class="btn btn-whatsapp" id="repWaBtn" style="margin-top:15px">📱 Copiar últimas 10 para WhatsApp</button>
 </div>
 </div>
 </div>
@@ -582,6 +630,144 @@ document.getElementById('tripWaBtn').addEventListener('click', () => {
     let mensaje = `🎲 Tripletas ${t.titulo}:\n\n`;
     t.combos.forEach((combo, i) => {
         mensaje += `${i + 1}. ` + combo.map(n => `${t.dict[n]} (${n})`).join(' + ') + '\n';
+    });
+    navigator.clipboard.writeText(mensaje.trim()).then(() => {
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }).catch(() => {
+        alert("Error al copiar. Texto:\n\n" + mensaje);
+    });
+});
+// ===================== REPETICIONES =====================
+let repActual = null;
+
+document.getElementById('repCalcularBtn').addEventListener('click', () => {
+    const tipo = document.getElementById('repLoteria').value;
+    const err = document.getElementById('repError');
+    const dict = getDictPorLoteria(tipo);
+    const data = getDatasetPorLoteria(tipo);
+
+    if (!data.length) {
+        err.innerText = `No hay CSV cargado para ${tipo}. Súbelo primero en la pestaña Analizador.`;
+        err.classList.remove('hidden');
+        document.getElementById('repResults').classList.add('hidden');
+        return;
+    }
+    err.classList.add('hidden');
+
+    // Agrupar por fecha
+    const porFecha = {};
+    data.forEach(row => {
+        if (!porFecha[row.fecha]) porFecha[row.fecha] = [];
+        porFecha[row.fecha].push(row);
+    });
+
+    const repeticiones = [];
+
+    Object.keys(porFecha).forEach(fecha => {
+        const filas = porFecha[fecha].sort((x, y) => horaAMinutosJS(x.hora) - horaAMinutosJS(y.hora));
+        const conteo = {};
+        filas.forEach(f => { conteo[f.numero] = (conteo[f.numero] || 0) + 1; });
+
+        // Para cada animalito que aparece 2+ veces
+        Object.keys(conteo).forEach(num => {
+            if (conteo[num] >= 2) {
+                // Buscar índice de la SEGUNDA aparición
+                let apariciones = [];
+                filas.forEach((f, idx) => { if (f.numero === num) apariciones.push(idx); });
+                const idxSegunda = apariciones[1];
+                const filaRepeticion = filas[idxSegunda];
+                const siguiente = (idxSegunda + 1 < filas.length) ? filas[idxSegunda + 1] : null;
+                repeticiones.push({
+                    fecha,
+                    numero: num,
+                    veces: conteo[num],
+                    horaRepeticion: filaRepeticion.hora,
+                    siguiente: siguiente ? siguiente.numero : null,
+                    siguienteHora: siguiente ? siguiente.hora : null
+                });
+            }
+        });
+    });
+
+    // Ordenar por fecha descendente, luego por hora
+    repeticiones.sort((a, b) => {
+        if (a.fecha !== b.fecha) return b.fecha.localeCompare(a.fecha);
+        return horaAMinutosJS(b.horaRepeticion) - horaAMinutosJS(a.horaRepeticion);
+    });
+
+    repActual = { tipo, repeticiones, dict };
+
+    // Header
+    const header = document.getElementById('repHeader');
+    header.className = 'trans-header tipo-' + tipo;
+    const tituloLoteria = { lotto: 'Lotto Activo', granjita: 'La Granjita', guacharo: 'Guácharo Activo' }[tipo];
+    header.innerHTML = `
+        <div class="trans-animal">${tituloLoteria}</div>
+        <div style="color:#8b949e;font-size:.9rem;margin-top:6px">Animalitos repetidos por día y qué salió después</div>
+    `;
+
+    // Tarjetas resumen
+    const totalRep = repeticiones.length;
+    const diasDistintos = new Set(repeticiones.map(r => r.fecha)).size;
+    const conSiguiente = repeticiones.filter(r => r.siguiente !== null).length;
+    const sinSiguiente = totalRep - conSiguiente;
+
+    const cards = document.getElementById('repCards');
+    cards.innerHTML = `
+        <div class="trans-card">
+            <div class="num">${totalRep}</div>
+            <div class="lbl">Repeticiones detectadas</div>
+        </div>
+        <div class="trans-card">
+            <div class="num">${diasDistintos}</div>
+            <div class="lbl">Días con repetición</div>
+        </div>
+        <div class="trans-card match">
+            <div class="num">${conSiguiente}</div>
+            <div class="lbl">Con siguiente animal</div>
+        </div>
+        <div class="trans-card">
+            <div class="num">${sinSiguiente}</div>
+            <div class="lbl">Sin siguiente (último del día)</div>
+        </div>
+    `;
+
+    // Tabla
+    const tbody = document.getElementById('repTbody');
+    tbody.innerHTML = '';
+    if (!repeticiones.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#8b949e;padding:20px">No se encontraron repeticiones en el histórico de ${tituloLoteria}.</td></tr>`;
+    } else {
+        repeticiones.forEach((r, idx) => {
+            const tr = document.createElement('tr');
+            const sigTexto = r.siguiente
+                ? `<b>${dict[r.siguiente] || '?'}</b> (${r.siguiente}) <small style="color:#8b949e">${r.siguienteHora}</small>`
+                : '<span style="color:#8b949e">— (último del día)</span>';
+            tr.innerHTML = `
+                <td>${idx + 1}</td>
+                <td><b>${r.fecha}</b></td>
+                <td class="trans-animal-cell">${dict[r.numero] || '?'}<small>${r.numero}</small></td>
+                <td><span class="trans-count">${r.veces}</span></td>
+                <td>${sigTexto}</td>
+                <td style="color:#8b949e;font-size:.85rem">${r.horaRepeticion}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    document.getElementById('repResults').classList.remove('hidden');
+});
+
+document.getElementById('repWaBtn').addEventListener('click', () => {
+    if (!repActual || !repActual.repeticiones.length) return;
+    const { repeticiones, dict } = repActual;
+    const ultimas = repeticiones.slice(0, 10);
+    let mensaje = `🔁 Repeticiones detectadas (últimas ${ultimas.length}):\n\n`;
+    ultimas.forEach((r, i) => {
+        const sig = r.siguiente ? `${dict[r.siguiente]} (${r.siguiente})` : '—';
+        mensaje += `${i + 1}. ${r.fecha} — ${dict[r.numero]} (${r.numero}) x${r.veces} → siguiente: ${sig}\n`;
     });
     navigator.clipboard.writeText(mensaje.trim()).then(() => {
         const toast = document.getElementById('toast');
